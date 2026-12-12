@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recover Doctor Login</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="/"><img src="logo.svg" alt=""><span>Online Clinic</span></a>
+    <div>
+      <h2>Get back into your account.</h2>
+      <p>We send an OTP to your registered email or phone. You also need your 6-digit security PIN.</p>
+    </div>
+    <div class="arches" aria-hidden="true"><i></i><i></i><i></i></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Forgot your login?</h1>
+      <div class="stepbar" id="stepbar"></div>
+
+      <!-- Step 1: choose where to send the OTP -->
+      <div id="s1">
+        <h2 class="step-h">Where should we send the OTP?</h2>
+        <label class="radio-card" for="chEmail"><input type="radio" name="ch" id="chEmail" value="email" checked>My registered email</label>
+        <label class="radio-card" for="chPhone"><input type="radio" name="ch" id="chPhone" value="phone">My registered phone number</label>
+        <div class="error" id="e1"></div>
+        <button class="btn block" id="b1" style="margin-top:6px">Send OTP</button>
+      </div>
+
+      <!-- Step 2: OTP + PIN -->
+      <div id="s2" class="hidden">
+        <h2 class="step-h">Enter the OTP and your PIN</h2>
+        <div class="notice" id="demoNote" style="margin:10px 0 4px"></div>
+        <p class="small muted" id="sentTo" style="margin:8px 0 0"></p>
+        <label for="otp">OTP (6 digits)</label>
+        <input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <label for="pin">Your 6-digit security PIN</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="6">
+        <div class="error" id="e2"></div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn" id="b2">Verify</button>
+          <button class="btn ghost" id="resend" type="button">Send OTP again</button>
+        </div>
+      </div>
+
+      <!-- Step 3: show login ID, set new password -->
+      <div id="s3" class="hidden">
+        <h2 class="step-h">Set a new password</h2>
+        <div class="success" style="padding:12px 14px; margin:8px 0 0; font-size:15px">Verified. Your Login ID is <b id="uname"></b></div>
+        <label for="np">New password</label>
+        <input id="np" type="password" autocomplete="new-password">
+        <div class="hint">At least 8 characters with letters and numbers.</div>
+        <label for="np2">Confirm new password</label>
+        <input id="np2" type="password" autocomplete="new-password">
+        <div class="checkrow">
+          <input type="checkbox" id="chgPin">
+          <label for="chgPin">Also set a new security PIN. Do this if you think someone else knows your PIN.</label>
+        </div>
+        <div id="pinBox" class="hidden">
+          <label for="npin">New 6-digit PIN</label>
+          <input id="npin" type="password" inputmode="numeric" maxlength="6">
+        </div>
+        <div class="error" id="e3"></div>
+        <button class="btn block" id="b3" style="margin-top:6px">Save new password</button>
+      </div>
+
+      <div id="s4" class="hidden">
+        <div class="success" style="margin-top:18px"><b>Password changed.</b><br>For safety, you were logged out everywhere.</div>
+        <p style="margin-top:18px"><a class="btn" href="login.html">Go to login</a></p>
+      </div>
+
+      <a class="back-link" href="login.html">Back to login</a>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = '';
+async function post(url, obj) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, j };
+}
+function show(n) {
+  ['s1', 's2', 's3', 's4'].forEach((s, i) => $(s).classList.toggle('hidden', i + 1 !== n));
+  $('stepbar').classList.toggle('hidden', n === 4);
+  $('stepbar').innerHTML = '<div class="bars">' + [1, 2, 3].map(i => '<i class="' + (i < n ? 'on' : i === n ? 'now' : '') + '"></i>').join('') + '</div><small>Step ' + Math.min(n, 3) + ' of 3</small>';
+}
+show(1);
+const channel = () => $('chPhone').checked ? 'phone' : 'email';
+
+async function sendOtp(btn, errBox) {
+  errBox.textContent = ''; btn.disabled = true;
+  const { ok, j } = await post('/api/recover/send', { channel: channel() });
+  btn.disabled = false;
+  if (!ok) { errBox.textContent = j.error || 'Something went wrong.'; return false; }
+  $('sentTo').textContent = 'OTP sent to ' + j.sentTo;
+  return true;
+}
+
+fetch('/api/auth/status').then(r => r.json()).then(s => {
+  if (!s.setup) { location = '/setup.html'; return; }
+  window._modes = s;
+});
+
+$('b1').onclick = async () => {
+  if (await sendOtp($('b1'), $('e1'))) {
+    const s = window._modes || {};
+    const demo = (channel() === 'email' && s.emailMode === 'demo') || (channel() === 'phone' && s.smsMode === 'demo');
+    $('demoNote').textContent = 'Test mode: the OTP is not really sent. Look in the black terminal window where you ran "node server.js". The code is printed there.';
+    $('demoNote').classList.toggle('hidden', !demo);
+    show(2);
+  }
+};
+$('resend').onclick = async () => { if (await sendOtp($('resend'), $('e2'))) $('e2').textContent = 'New OTP sent.'; };
+
+$('b2').onclick = async () => {
+  $('e2').textContent = ''; $('b2').disabled = true;
+  const { ok, j } = await post('/api/recover/verify', { otp: $('otp').value, pin: $('pin').value });
+  $('b2').disabled = false;
+  if (!ok) { $('e2').textContent = j.error || 'Wrong OTP or PIN.'; return; }
+  token = j.token;
+  $('uname').textContent = j.username;
+  show(3);
+};
+
+$('chgPin').onchange = () => $('pinBox').classList.toggle('hidden', !$('chgPin').checked);
+
+$('b3').onclick = async () => {
+  const e = $('e3'); e.textContent = '';
+  if ($('np').value !== $('np2').value) { e.textContent = 'Passwords do not match.'; return; }
+  const body = { token, newPassword: $('np').value };
+  if ($('chgPin').checked) body.newPin = $('npin').value;
+  $('b3').disabled = true;
+  const { ok, j } = await post('/api/recover/reset', body);
+  $('b3').disabled = false;
+  if (!ok) { e.textContent = j.error || 'Could not save.'; return; }
+  show(4);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultation Chat</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="chat-page">
+
+<header class="chat-head">
+  <div class="shell">
+    <a class="back" href="#" id="home" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+    </a>
+    <div class="avatar" id="avatar">D</div>
+    <div>
+      <b id="headName">Consultation chat</b>
+      <span class="sub" id="who"></span>
+    </div>
+  </div>
+</header>
+
+<div class="chat-info hidden" id="infoWrap"><div class="shell" id="info"></div></div>
+
+<div class="chat-wrap hidden" id="box">
+  <div class="msgs" id="msgs">
+    <div class="chat-empty" id="chatEmpty">No messages yet. Say hello to start the conversation.</div>
+  </div>
+  <form class="sendrow" id="form">
+    <input id="text" placeholder="Type your message" maxlength="1000" autocomplete="off" aria-label="Message">
+    <button type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>
+    </button>
+  </form>
+</div>
+
+<div class="chat-bad hidden" id="bad">
+  <div class="notice">This chat link is not valid. Please use the link you received after booking.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q = new URLSearchParams(location.search);
+const id = q.get('id') || '';
+const me = q.get('as') === 'doctor' ? 'doctor' : 'patient';
+let last = 0;
+
+function fmt12(t) {
+  let [h, m] = t.split(':').map(Number);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + String(m).padStart(2, '0') + ' ' + ap;
+}
+
+$('home').href = me === 'doctor' ? 'doctor.html' : '/';
+$('who').textContent = me === 'doctor' ? 'You are chatting as the doctor' : 'You are chatting as the patient';
+
+function addMsg(m) {
+  const empty = $('chatEmpty'); if (empty) empty.remove();
+  const d = document.createElement('div');
+  d.className = 'msg ' + (m.from === me ? 'me' : 'them');
+  const t = new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  d.innerHTML = esc(m.text) + '<span class="t">' + t + '</span>';
+  $('msgs').appendChild(d);
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/chat/' + id + '?since=' + last);
+    if (!r.ok) return;
+    const list = await r.json();
+    if (list.length) {
+      const box = $('msgs');
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      const first = last === 0;
+      list.forEach(m => { addMsg(m); last = m.n; });
+      if (atBottom || first) box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) {}
+}
+
+function bad() { $('bad').classList.remove('hidden'); $('infoWrap').classList.add('hidden'); $('box').classList.add('hidden'); }
+
+async function start() {
+  if (me === 'doctor') {
+    const who = await fetch('/api/me');
+    if (!who.ok) { location = '/login.html'; return; }
+  }
+  if (!/^[a-f0-9]+$/.test(id)) return bad();
+  const r = await fetch('/api/appointments/' + id);
+  if (!r.ok) return bad();
+  const a = await r.json();
+  const p = await (await fetch('/api/profile')).json();
+
+  if (me === 'doctor') {
+    $('headName').textContent = a.name;
+    $('avatar').textContent = (a.name[0] || 'P').toUpperCase();
+    $('info').innerHTML = esc(a.age) + ' years, ' + esc(a.phone) + '. Appointment ' + a.date + ' at ' + fmt12(a.time) + '.<br><span class="muted">Problem: ' + esc(a.problem) + '</span>';
+  } else {
+    $('headName').textContent = p.name;
+    if (p.photo) { $('avatar').style.backgroundImage = 'url(' + p.photo + ')'; $('avatar').textContent = ''; }
+    else $('avatar').textContent = (p.name.replace(/^Dr\.?\s*/i, '')[0] || 'D').toUpperCase();
+    $('info').innerHTML = 'Your appointment: ' + a.date + ' at ' + fmt12(a.time);
+  }
+  $('infoWrap').classList.remove('hidden');
+  $('box').classList.remove('hidden');
+  await poll();
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+  setInterval(poll, 2000);
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text) return;
+  $('text').value = '';
+  const r = await fetch('/api/chat/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: me, text }) });
+  if (r.status === 401) { location = '/login.html'; return; }
+  poll();
+};
+
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor Dashboard</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <a class="brand" href="doctor.html"><img src="logo.svg" alt=""><span class="long">Doctor dashboard</span></a>
+    <nav class="nav">
+      <a href="/" target="_blank">Patient page</a>
+      <a href="#" id="logout">Log out</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="dash-top">
+    <div>
+      <h1 id="hello">Welcome</h1>
+      <p>Your appointments, chats and timings in one place.</p>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabAppts" aria-selected="true">Appointments</button>
+    <button class="tab" role="tab" id="tabProfile" aria-selected="false">Profile and timings</button>
+  </div>
+
+  <!-- APPOINTMENTS -->
+  <section id="panelAppts">
+    <div class="datebar">
+      <h2 id="dateLabel"></h2>
+      <button class="btn ghost sm" id="prev" aria-label="Previous day">Previous</button>
+      <button class="btn ghost sm" id="today">Today</button>
+      <button class="btn ghost sm" id="next" aria-label="Next day">Next</button>
+      <input type="date" id="adate" aria-label="Pick a date">
+    </div>
+
+    <div class="statband">
+      <div class="stat"><b id="sTotal">0</b><span>Appointments</span></div>
+      <div class="stat"><b id="sSoon">0</b><span>Still to come</span></div>
+      <div class="stat"><b id="sDone">0</b><span>Finished</span></div>
+    </div>
+
+    <div id="list"></div>
+    <div class="empty hidden" id="empty">
+      <div class="mini-arch"></div>
+      <div id="emptyText">No appointments on this day.</div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="panelProfile" class="hidden">
+    <div class="panel">
+      <div class="profile-grid">
+        <div class="photo-box">
+          <div class="avatar" id="avatar"></div>
+          <label for="photo" style="margin-top:0">Profile photo</label>
+          <input type="file" id="photo" accept="image/*">
+          <button type="button" class="btn ghost sm" id="removePhoto">Remove photo</button>
+          <p class="hint">Patients see this at the top of the website.</p>
+        </div>
+
+        <div>
+          <div class="form-section">
+            <h3>About you</h3>
+            <p class="muted small">This is what patients read first.</p>
+            <div class="row">
+              <div><label for="name">Name</label><input id="name"></div>
+              <div><label for="speciality">Speciality</label><input id="speciality"></div>
+            </div>
+            <div class="row">
+              <div><label for="qualification">Qualification</label><input id="qualification"></div>
+              <div><label for="experience">Experience</label><input id="experience"></div>
+            </div>
+            <div class="row">
+              <div><label for="regNo">Medical registration number</label><input id="regNo"></div>
+              <div><label for="languages">Languages</label><input id="languages"></div>
+            </div>
+            <label for="about">About</label>
+            <textarea id="about"></textarea>
+          </div>
+
+          <div class="form-section">
+            <h3>Consultation timings</h3>
+            <p class="muted small">Patients can book slots between these times.</p>
+            <div class="row">
+              <div><label for="startTime">Start time</label><input type="time" id="startTime"></div>
+              <div><label for="endTime">End time</label><input type="time" id="endTime"></div>
+            </div>
+            <label for="slotMinutes">Minutes per consultation</label>
+            <input type="number" id="slotMinutes" min="5" max="60" style="max-width:180px">
+          </div>
+
+          <div class="savebar">
+            <button class="btn" id="save">Save profile</button>
+            <span id="saved" class="muted small"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div style="height:56px"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// If the login session ends, go back to the login page
+const _fetch = window.fetch;
+window.fetch = async (...args) => {
+  const r = await _fetch(...args);
+  if (r.status === 401) location = '/login.html';
+  return r;
+};
+$('logout').onclick = async e => {
+  e.preventDefault();
+  await _fetch('/api/logout', { method: 'POST' });
+  let test = false;
+  try { test = (await (await _fetch('/api/auth/status')).json()).testMode; } catch (x) {}
+  location = test ? '/' : '/login.html';
+};
+
+const fields = ['name','speciality','qualification','experience','regNo','languages','about','startTime','endTime','slotMinutes'];
+let photoData = '';
+
+function fmt12(t) {
+  let [h, m] = t.split(':').map(Number);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + String(m).padStart(2, '0') + ' ' + ap;
+}
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parseYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+
+/* ---------- tabs ---------- */
+function showTab(which) {
+  const appts = which === 'appts';
+  $('panelAppts').classList.toggle('hidden', !appts);
+  $('panelProfile').classList.toggle('hidden', appts);
+  $('tabAppts').setAttribute('aria-selected', appts);
+  $('tabProfile').setAttribute('aria-selected', !appts);
+}
+$('tabAppts').onclick = () => showTab('appts');
+$('tabProfile').onclick = () => showTab('profile');
+
+/* ---------- profile ---------- */
+function showAvatar() {
+  const av = $('avatar');
+  if (photoData) { av.style.backgroundImage = 'url(' + photoData + ')'; av.textContent = ''; }
+  else { av.style.backgroundImage = ''; av.textContent = ($('name').value.replace(/^Dr\.?\s*/i, '')[0] || 'D').toUpperCase(); }
+}
+
+async function loadProfile() {
+  const p = await (await fetch('/api/profile')).json();
+  fields.forEach(k => $(k).value = p[k]);
+  photoData = p.photo || '';
+  showAvatar();
+  $('hello').textContent = p.name;
+}
+
+// Resize the chosen photo in the browser so it stays small
+$('photo').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = 320, c = document.createElement('canvas');
+    const r = Math.min(s / img.width, s / img.height, 1);
+    c.width = img.width * r; c.height = img.height * r;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photoData = c.toDataURL('image/jpeg', 0.85);
+    showAvatar();
+  };
+  img.src = URL.createObjectURL(f);
+};
+$('removePhoto').onclick = () => { photoData = ''; $('photo').value = ''; showAvatar(); };
+
+$('save').onclick = async () => {
+  const b = { photo: photoData };
+  fields.forEach(k => b[k] = $(k).value);
+  const res = await fetch('/api/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  $('saved').textContent = res.ok ? 'Profile saved' : 'Could not save. Please try again.';
+  if (res.ok) $('hello').textContent = $('name').value;
+  setTimeout(() => $('saved').textContent = '', 3500);
+};
+
+/* ---------- appointments ---------- */
+function state(a) {
+  const [h, m] = a.time.split(':').map(Number);
+  const start = parseYmd(a.date); start.setHours(h, m, 0, 0);
+  const diff = (Date.now() - start) / 60000;
+  const mins = Number($('slotMinutes').value) || 10;
+  if (diff > mins + 5) return 'done';
+  if (diff >= -5) return 'now';
+  return 'soon';
+}
+const tagText = { done: 'Finished', now: 'In progress', soon: 'Upcoming' };
+
+function dateTitle(s) {
+  const t = ymd(new Date());
+  const tm = new Date(); tm.setDate(tm.getDate() + 1);
+  const ye = new Date(); ye.setDate(ye.getDate() - 1);
+  const long = parseYmd(s).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (s === t) return 'Today, ' + long;
+  if (s === ymd(tm)) return 'Tomorrow, ' + long;
+  if (s === ymd(ye)) return 'Yesterday, ' + long;
+  return long;
+}
+
+async function loadAppointments() {
+  const date = $('adate').value;
+  if (!date) return;
+  $('dateLabel').textContent = dateTitle(date);
+  const list = await (await fetch('/api/appointments?date=' + date)).json();
+  const states = list.map(state);
+  $('sTotal').textContent = list.length;
+  $('sSoon').textContent = states.filter(s => s !== 'done').length;
+  $('sDone').textContent = states.filter(s => s === 'done').length;
+  $('empty').classList.toggle('hidden', list.length > 0);
+  $('emptyText').textContent = date === ymd(new Date())
+    ? 'No appointments today. New bookings from patients will show up here.'
+    : 'No appointments on this day.';
+  $('list').innerHTML = list.map((a, i) => {
+    const s = states[i];
+    return '<div class="appt ' + s + '">' +
+      '<div><div class="time">' + fmt12(a.time) + '</div><span class="tag ' + s + '">' + tagText[s] + '</span></div>' +
+      '<div><div class="pname">' + esc(a.name) + '</div><div class="pmeta">' + esc(a.age) + ' years, ' + esc(a.phone) + '</div></div>' +
+      '<div class="problem">' + esc(a.problem) + '</div>' +
+      '<div class="act"><a class="btn sm" href="chat.html?id=' + esc(a.id) + '&as=doctor" target="_blank">Open chat</a></div>' +
+    '</div>';
+  }).join('');
+}
+
+function shiftDay(n) {
+  const d = parseYmd($('adate').value || ymd(new Date()));
+  d.setDate(d.getDate() + n);
+  $('adate').value = ymd(d);
+  loadAppointments();
+}
+$('prev').onclick = () => shiftDay(-1);
+$('next').onclick = () => shiftDay(1);
+$('today').onclick = () => { $('adate').value = ymd(new Date()); loadAppointments(); };
+$('adate').onchange = loadAppointments;
+
+$('adate').value = ymd(new Date());
+loadProfile().then(loadAppointments);
+setInterval(loadAppointments, 30000);
+</script>
+</body>
+</html>

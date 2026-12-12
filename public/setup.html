@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor Account Setup</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="/"><img src="logo.svg" alt=""><span>Online Clinic</span></a>
+    <div>
+      <h2>Set up your doctor account.</h2>
+      <p>You do this once. Your email and phone are verified so you can always get back in.</p>
+    </div>
+    <div class="arches" aria-hidden="true"><i></i><i></i><i></i></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Create account</h1>
+      <div class="stepbar" id="stepbar"></div>
+
+      <!-- Step 1 -->
+      <div id="s1">
+        <h2 class="step-h">Email and phone</h2>
+        <label for="email">Doctor email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="doctor@example.com">
+        <label for="phone">Doctor mobile number</label>
+        <input id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="10-digit mobile number">
+        <div class="error" id="e1"></div>
+        <button class="btn block" id="b1" style="margin-top:6px">Send OTP to email and phone</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="s2" class="hidden">
+        <h2 class="step-h">Enter the OTPs</h2>
+        <div class="notice" id="demoNote" style="margin:10px 0 4px"></div>
+        <label for="eotp">Email OTP (6 digits)</label>
+        <input id="eotp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <label for="potp">Phone OTP (6 digits)</label>
+        <input id="potp" inputmode="numeric" maxlength="6">
+        <div class="error" id="e2"></div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn" id="b2">Verify</button>
+          <button class="btn ghost" id="resend" type="button">Send again</button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="s3" class="hidden">
+        <h2 class="step-h">Login ID, password and PIN</h2>
+        <div class="success" style="padding:10px 14px; margin:8px 0 0; font-size:14px; color:var(--green); font-weight:650">Email and phone verified</div>
+        <label for="username">Login ID</label>
+        <input id="username" autocomplete="username" maxlength="30" placeholder="for example: drarun">
+        <div class="hint">4 to 30 characters: letters, numbers, dot or underscore.</div>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="new-password">
+        <div class="hint">At least 8 characters with letters and numbers.</div>
+        <label for="password2">Confirm password</label>
+        <input id="password2" type="password" autocomplete="new-password">
+        <label for="pin">6-digit security PIN</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="6">
+        <div class="hint">You need this PIN with an OTP if you ever forget your login. Do not use 123456 or 111111.</div>
+        <label for="pin2">Confirm PIN</label>
+        <input id="pin2" type="password" inputmode="numeric" maxlength="6">
+        <div class="error" id="e3"></div>
+        <button class="btn block" id="b3" style="margin-top:6px">Create account</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+async function post(url, obj) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, j };
+}
+function show(n) {
+  ['s1', 's2', 's3'].forEach((s, i) => $(s).classList.toggle('hidden', i + 1 !== n));
+  $('stepbar').innerHTML = '<div class="bars">' + [1, 2, 3].map(i => '<i class="' + (i < n ? 'on' : i === n ? 'now' : '') + '"></i>').join('') + '</div><small>Step ' + n + ' of 3</small>';
+}
+show(1);
+
+async function sendOtps(btn, errBox) {
+  errBox.textContent = ''; btn.disabled = true;
+  const { ok, j } = await post('/api/setup/send-otp', { email: $('email').value, phone: $('phone').value });
+  btn.disabled = false;
+  if (!ok) { errBox.textContent = j.error || 'Something went wrong.'; return false; }
+  const demo = [];
+  if (j.emailMode === 'demo') demo.push('email');
+  if (j.smsMode === 'demo') demo.push('phone');
+  $('demoNote').textContent = demo.length
+    ? 'Test mode: the ' + demo.join(' and ') + ' OTP is not really sent. Look in the black terminal window where you ran "node server.js". The code is printed there.'
+    : '';
+  $('demoNote').classList.toggle('hidden', !demo.length);
+  return true;
+}
+
+$('b1').onclick = async () => { if (await sendOtps($('b1'), $('e1'))) show(2); };
+$('resend').onclick = async () => { if (await sendOtps($('resend'), $('e2'))) $('e2').textContent = 'New OTPs sent.'; };
+
+$('b2').onclick = async () => {
+  $('e2').textContent = ''; $('b2').disabled = true;
+  const { ok, j } = await post('/api/setup/verify', { emailOtp: $('eotp').value, phoneOtp: $('potp').value });
+  $('b2').disabled = false;
+  if (!ok) { $('e2').textContent = j.error || 'Wrong OTP.'; return; }
+  show(3);
+};
+
+$('b3').onclick = async () => {
+  const e = $('e3'); e.textContent = '';
+  if ($('password').value !== $('password2').value) { e.textContent = 'Passwords do not match.'; return; }
+  if ($('pin').value !== $('pin2').value) { e.textContent = 'PINs do not match.'; return; }
+  $('b3').disabled = true;
+  const { ok, j } = await post('/api/setup/create', { username: $('username').value, password: $('password').value, pin: $('pin').value });
+  $('b3').disabled = false;
+  if (!ok) { e.textContent = j.error || 'Could not create account.'; return; }
+  location = '/doctor.html';
+};
+
+fetch('/api/auth/status').then(r => r.json()).then(s => { if (s.setup) location = '/login.html'; });
+</script>
+</body>
+</html>

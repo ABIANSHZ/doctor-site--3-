@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor Login</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="/"><img src="logo.svg" alt=""><span>Online Clinic</span></a>
+    <div>
+      <h2>Welcome back, doctor.</h2>
+      <p>See today's appointments, reply to patients and manage your timings.</p>
+    </div>
+    <div class="arches" aria-hidden="true"><i></i><i></i><i></i></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Log in</h1>
+      <p class="lead">Use your Login ID and password.</p>
+      <form id="form">
+        <label for="username">Login ID</label>
+        <input id="username" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <div class="error" id="err"></div>
+        <button type="submit" class="btn block" id="btn" style="margin-top:8px">Log in</button>
+      </form>
+      <a class="back-link" href="forgot.html">Forgot Login ID or password?</a>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  $('err').textContent = ''; $('btn').disabled = true;
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('username').value, password: $('password').value }) });
+  let j = {}; try { j = await r.json(); } catch (x) {}
+  $('btn').disabled = false;
+  if (!r.ok) { $('err').textContent = j.error || 'Could not log in.'; return; }
+  location = '/doctor.html';
+};
+</script>
+</body>
+</html>

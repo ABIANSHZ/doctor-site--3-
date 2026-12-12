@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Doctor Consultation</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <a class="brand" href="/"><img src="logo.svg" alt=""><span>Online Clinic</span></a>
+    <nav class="nav">
+      <a class="opt" href="#how">How it works</a>
+      <a href="login.html">Doctor login</a>
+      <a class="btn sm" href="#book">Book now</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- DOCTOR PROFILE (first thing patients see) -->
+  <section class="shell hero" id="profile">
+    <div class="hero-copy">
+      <h1 id="dName">Loading</h1>
+      <div class="spec" id="dSpec"></div>
+      <p class="about" id="dAbout"></p>
+      <dl class="facts" id="dFacts"></dl>
+      <div class="cta-row">
+        <a class="btn" href="#book">Book a consultation</a>
+        <span class="next-slot" id="nextSlot"></span>
+      </div>
+    </div>
+    <div class="portrait-col">
+      <div class="portrait-frame">
+        <div class="portrait" id="avatar"></div>
+      </div>
+      <div class="portrait-tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></svg>
+        <span id="tagText">Online consultation</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div class="shell">
+      <h2>Three steps to see the doctor</h2>
+      <ol>
+        <li>
+          <h3>Pick a time</h3>
+          <p>Choose a day and a free slot that suits you.</p>
+        </li>
+        <li>
+          <h3>Share a few details</h3>
+          <p>Tell us your name, age and what is troubling you.</p>
+        </li>
+        <li>
+          <h3>Chat with the doctor</h3>
+          <p>You get a private chat link. Open it at your appointment time.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- SLOT BOOKING -->
+  <section class="shell book-section" id="book">
+    <div class="book-head">
+      <h2>Book your slot</h2>
+      <p id="bookInfo"></p>
+    </div>
+
+    <div class="booking" id="bookingArea">
+      <div>
+        <p class="step-title"><span>1</span>Choose a day</p>
+        <div class="days" id="days"></div>
+        <input type="hidden" id="date">
+
+        <p class="step-title"><span>2</span>Choose a time</p>
+        <div class="slots" id="slots"></div>
+        <div class="slot-hint" id="slotHint"></div>
+      </div>
+
+      <div class="detail-col">
+        <div class="pick-first" id="pickFirst">
+          <div class="mini-arch"></div>
+          <div>Choose a day and a time first.<br>Your details come next.</div>
+        </div>
+
+        <form id="form" class="hidden">
+          <p class="step-title"><span>3</span>Your details</p>
+          <div class="chosen" id="chosen"></div>
+          <div class="row">
+            <div><label for="name">Full name</label><input id="name" required maxlength="80" autocomplete="name"></div>
+            <div><label for="age">Age</label><input id="age" type="number" min="0" max="120" required inputmode="numeric"></div>
+          </div>
+          <label for="phone">Phone number</label>
+          <input id="phone" type="tel" required maxlength="15" placeholder="10-digit mobile number" autocomplete="tel">
+          <label for="problem">What is the problem?</label>
+          <textarea id="problem" required maxlength="500" placeholder="Describe your symptoms in a few words"></textarea>
+          <div class="checkrow">
+            <input type="checkbox" id="consent">
+            <label for="consent">I agree to consult the doctor online and share these details with the doctor. I understand this is not for emergencies.</label>
+          </div>
+          <div class="error" id="err"></div>
+          <button type="submit" class="btn block" id="submitBtn">Confirm appointment</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- CONFIRMATION -->
+    <div id="done" class="done hidden">
+      <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h2>Appointment confirmed</h2>
+      <p id="doneText" style="margin-top:8px"></p>
+      <p><b>Save this link.</b> It is your private chat room with the doctor.</p>
+      <div class="linkbox" id="chatLink"></div>
+      <div class="btn-row">
+        <a class="btn" id="chatBtn" href="#">Open chat</a>
+        <button class="btn ghost" id="copyBtn" type="button">Copy link</button>
+      </div>
+      <p class="muted small" style="margin:14px 0 0">Only you and the doctor can use this link. Please do not share it.</p>
+    </div>
+
+    <div class="emergency">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
+      <div>In an emergency such as chest pain, difficulty breathing or heavy bleeding, do not wait for an online consultation. Go to the nearest hospital or call 108.</div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shell">An online consultation does not replace an in-person examination when one is needed.</div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let selected = null;
+let profile = null;
+const DAYS_AHEAD = 14;
+
+function fmt12(t) {
+  let [h, m] = t.split(':').map(Number);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + String(m).padStart(2, '0') + ' ' + ap;
+}
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parseYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function dayName(s) {
+  const t = ymd(new Date());
+  if (s === t) return 'Today';
+  const tm = new Date(); tm.setDate(tm.getDate() + 1);
+  if (s === ymd(tm)) return 'Tomorrow';
+  return parseYmd(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+async function loadProfile() {
+  profile = await (await fetch('/api/profile')).json();
+  document.title = profile.name + ' | Online consultation';
+  $('dName').textContent = profile.name;
+  $('dSpec').textContent = [profile.speciality, profile.qualification].filter(Boolean).join(', ');
+  $('dAbout').textContent = profile.about;
+  const av = $('avatar');
+  if (profile.photo) { av.style.backgroundImage = 'url(' + profile.photo + ')'; av.textContent = ''; }
+  else { av.textContent = (profile.name.replace(/^Dr\.?\s*/i, '')[0] || 'D').toUpperCase(); }
+  const facts = [['Experience', profile.experience], ['Languages', profile.languages], ['Registration no.', profile.regNo]].filter(f => f[1]);
+  $('dFacts').innerHTML = facts.map(f => '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>').join('');
+  $('dFacts').classList.toggle('hidden', !facts.length);
+  $('tagText').textContent = profile.slotMinutes + '-minute online consultation';
+  $('bookInfo').textContent = 'Each consultation is ' + profile.slotMinutes + ' minutes. The doctor is available from ' + fmt12(profile.startTime) + ' to ' + fmt12(profile.endTime) + '.';
+}
+
+function buildDays() {
+  const box = $('days');
+  box.innerHTML = '';
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'day'; b.dataset.d = ymd(d);
+    b.innerHTML = '<span class="dow">' + (i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })) + '</span><span class="num">' + d.getDate() + '</span><span class="mon">' + d.toLocaleDateString('en-IN', { month: 'short' }) + '</span>';
+    b.onclick = () => selectDate(b.dataset.d);
+    box.appendChild(b);
+  }
+}
+
+async function selectDate(dateStr) {
+  $('date').value = dateStr;
+  document.querySelectorAll('.day').forEach(x => x.classList.toggle('sel', x.dataset.d === dateStr));
+  await loadSlots();
+}
+
+function resetForm() {
+  selected = null;
+  $('form').classList.add('hidden');
+  $('pickFirst').classList.remove('hidden');
+}
+
+async function loadSlots() {
+  resetForm();
+  const date = $('date').value;
+  if (!date) return;
+  const slots = await (await fetch('/api/slots?date=' + date)).json();
+  const free = slots.filter(s => !s.booked).length;
+  $('slots').innerHTML = slots.map(s =>
+    '<button type="button" class="slot" data-t="' + s.time + '"' + (s.booked ? ' disabled' : '') + '>' + fmt12(s.time) + '</button>'
+  ).join('');
+  $('slotHint').textContent = free ? free + (free === 1 ? ' slot' : ' slots') + ' free on this day' : 'No free slots on this day. Please choose another day.';
+  document.querySelectorAll('.slot').forEach(b => b.onclick = () => chooseSlot(b));
+}
+
+function chooseSlot(b) {
+  document.querySelectorAll('.slot').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel');
+  selected = b.dataset.t;
+  $('chosen').textContent = dayName($('date').value) + ' at ' + fmt12(selected);
+  $('pickFirst').classList.add('hidden');
+  $('form').classList.remove('hidden');
+  $('err').textContent = '';
+}
+
+async function findNextSlot() {
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const ds = ymd(d);
+    const slots = await (await fetch('/api/slots?date=' + ds)).json();
+    const s = slots.find(x => !x.booked);
+    if (s) {
+      $('nextSlot').innerHTML = 'Next free slot: <button type="button" id="nextBtn">' + esc(dayName(ds)) + ', ' + fmt12(s.time) + '</button>';
+      $('nextBtn').onclick = async () => {
+        await selectDate(ds);
+        const btn = document.querySelector('.slot[data-t="' + s.time + '"]');
+        if (btn) chooseSlot(btn);
+        $('book').scrollIntoView({ behavior: 'smooth' });
+      };
+      return;
+    }
+  }
+  $('nextSlot').textContent = 'No free slots in the next ' + DAYS_AHEAD + ' days';
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  if (!selected) return;
+  $('submitBtn').disabled = true;
+  $('err').textContent = '';
+  const res = await fetch('/api/appointments', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: $('name').value, age: $('age').value, phone: $('phone').value,
+      problem: $('problem').value, date: $('date').value, time: selected,
+      consent: $('consent').checked
+    })
+  });
+  const j = await res.json();
+  $('submitBtn').disabled = false;
+  if (!res.ok) { $('err').textContent = j.error || 'Something went wrong. Please try again.'; loadSlots(); return; }
+  const link = location.origin + '/chat.html?id=' + j.id + '&as=patient';
+  $('bookingArea').classList.add('hidden');
+  $('done').classList.remove('hidden');
+  $('doneText').textContent = 'Hello ' + j.name + ', your slot with ' + profile.name + ' is on ' + dayName(j.date) + ' at ' + fmt12(j.time) + '.';
+  $('chatLink').textContent = link;
+  $('chatBtn').href = link;
+  $('copyBtn').onclick = () => { navigator.clipboard.writeText(link); $('copyBtn').textContent = 'Copied'; };
+  $('done').scrollIntoView({ behavior: 'smooth' });
+};
+
+buildDays();
+loadProfile().then(() => selectDate(ymd(new Date())));
+findNextSlot();
+</script>
+</body>
+</html>
